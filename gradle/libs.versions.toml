@@ -8,7 +8,7 @@ koin-version = "4.2.2"
 ta4j-version = "0.29.0"
 detekt-version = "2.0.0-alpha.6"
 cyclonedx-version = "3.6.1"
-micrometer-version = "1.17.2"
+micrometer-version = "1.18.0"
 
 [libraries]
 # Server
