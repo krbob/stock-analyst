@@ -48,13 +48,18 @@ private fun HistoricalPrice.toBar(conversion: Double?, barDuration: Duration): B
     } else {
         date.atStartOfDayIn(TimeZone.UTC).toJavaInstant()
     }
+    // Yahoo extrema can exclude the reported open/close. TA4J rejects those bars
+    // even for close-based indicators. Enclose all supplied prices only in this
+    // calculation bar, preserving source candles, closes and their time alignment.
+    val barHigh = maxOf(high, low, open, close)
+    val barLow = minOf(low, high, open, close)
     return BaseBar(
         /* timePeriod = */ barDuration,
         /* beginTime = */ endTime.minus(barDuration),
         /* endTime = */ endTime,
         /* openPrice = */ DecimalNum.valueOf(open.applyConversion(conversion)),
-        /* highPrice = */ DecimalNum.valueOf(high.applyConversion(conversion)),
-        /* lowPrice = */ DecimalNum.valueOf(low.applyConversion(conversion)),
+        /* highPrice = */ DecimalNum.valueOf(barHigh.applyConversion(conversion)),
+        /* lowPrice = */ DecimalNum.valueOf(barLow.applyConversion(conversion)),
         /* closePrice = */ DecimalNum.valueOf(close.applyConversion(conversion)),
         /* volume = */ DecimalNum.valueOf(volume),
         /* amount = */ NaN.NaN,

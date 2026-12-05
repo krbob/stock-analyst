@@ -148,6 +148,42 @@ class GetStockHistoryUseCaseTest {
     }
 
     @Test
+    fun `max history indicators tolerate a Yahoo close below the reported monthly low`() = runTest {
+        val prices = (0 until 90).map { index ->
+            historicalPrice(LocalDate(2019, 7, 1).plus(index, DateTimeUnit.MONTH), 80.0 + index)
+        }.toMutableList()
+        // VWRA.L January 2020, as returned by Yahoo in the max/monthly history.
+        prices[6] = HistoricalPrice(
+            date = LocalDate(2020, 1, 1),
+            open = 86.70999908447266,
+            close = 85.11499786376953,
+            low = 85.12999725341797,
+            high = 88.55000305175781,
+            volume = 157139L,
+            dividend = 0.0
+        )
+        coEvery { stockDataProvider.getInfo("VWRA.L") } returns basicInfo("Vanguard FTSE All-World")
+        coEvery { stockDataProvider.getHistory("VWRA.L", Period.max, Interval.MONTHLY) } returns prices
+
+        val result = useCase(
+            "VWRA.L", Period.max,
+            indicators = setOf("sma50", "sma200", "ema50", "ema200", "bb", "rsi", "macd")
+        )
+
+        assertEquals(prices, result.prices, "Indicator calculation must preserve the returned source candles")
+        val indicators = checkNotNull(result.indicators)
+        assertEquals(41, indicators.sma50!!.size)
+        assertEquals(40, indicators.ema50!!.size) // TA4J leaves the first 50 EMA bars unstable.
+        assertTrue(indicators.sma200!!.isEmpty())
+        assertTrue(indicators.ema200!!.isEmpty())
+        assertEquals(71, indicators.bb!!.size)
+        assertEquals(76, indicators.rsi!!.size) // RSI needs 14 price changes before its first value.
+        assertEquals(57, indicators.macd!!.size)
+        assertEquals(prices.takeLast(41).map { it.date }, indicators.sma50.map { it.date })
+        assertEquals(prices.takeLast(50).map { it.close }.average(), indicators.sma50.last().value, 1e-10)
+    }
+
+    @Test
     fun `one minute indicators keep a supported five session fetch range`() = runTest {
         val date = LocalDate(2024, 6, 14)
         val start = java.time.Instant.parse("2024-06-14T13:30:00Z").epochSecond

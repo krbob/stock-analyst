@@ -10,6 +10,27 @@ import org.junit.jupiter.api.Test
 class CalculateIndicatorSeriesTest {
 
     @Test
+    fun `inconsistent high and low preserve all close-based indicators and timestamps after FX conversion`() {
+        val prices = risingPrices(250).mapIndexed { index, price ->
+            price.copy(timestamp = 1672583400L + index * 86400L)
+        }
+        val inconsistent = prices.mapIndexed { index, price ->
+            when (index % 3) {
+                0 -> price.copy(low = price.close + 1.0, high = price.close + 2.0)
+                1 -> price.copy(low = price.close - 2.0, high = price.close - 1.0)
+                else -> price.copy(low = price.close + 1.0, high = price.close - 1.0)
+            }
+        }
+        val conversion = prices.map { it.copy(close = 2.0) }
+        val keys = setOf("sma50", "sma200", "ema50", "ema200", "bb", "rsi", "macd")
+        val expected = CalculateIndicatorSeries.compute(prices, keys, conversion = conversion)
+
+        val actual = CalculateIndicatorSeries.compute(inconsistent, keys, conversion = conversion)
+
+        assertEquals(expected, actual, "Retain every close and its time instead of dropping inconsistent OHLC rows")
+    }
+
+    @Test
     fun `indicator timestamps follow the candles with usable FX`() {
         val prices = (0 until 40).map { price(LocalDate(2024, 6, 1).plus(it), 100.0 + it) }
         val conversion = prices.drop(10).map { it.copy(close = 2.0) }

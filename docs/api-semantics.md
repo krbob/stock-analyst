@@ -106,6 +106,13 @@ When indicators are requested, the service fetches additional bars for warmup an
 removes them from the displayed range. For example, an SMA 200 needs up to 200 prior
 bars.
 
+Yahoo can report an open or close outside the same candle's high/low range.
+For the internal TA4J calculation bars, the service expands the extrema to include
+all four supplied prices. It preserves the original candles in history responses
+and retains every usable close and its timestamp for SMA, EMA, Bollinger Bands,
+RSI and MACD. These indicators use closing prices, so inconsistent source extrema
+neither change their values nor cause the entire history request to fail.
+
 Indicator warmup respects Yahoo's per-request intraday limits (8 days for 1m,
 60 days for 5m/15m/30m, and 730 days for 1h). If a wider supported period is
 unavailable, the service uses the widest supported fetch period and leaves initial
